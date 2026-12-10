@@ -1,58 +1,60 @@
-# 栖铃 · BellPerch
+# BellPerch · 栖铃
 
-<img src="Assets/BellPerch.svg" alt="柿红底色上，一只翅膀带钟针的暖白小鸟栖在短枝上" width="128" height="128">
+**English** · [简体中文](README.zh-CN.md)
 
-栖铃是一款 Swift 原生 macOS 定时器。到点时，带钟针的小鸟出现在屏幕中央，随后可以留在右下角，等你回来查看。
+<img src="Assets/BellPerch.svg" alt="The BellPerch icon, a cream-colored bird with clock hands on its wing" width="128" height="128">
 
-## 本地运行
+BellPerch is a lightweight native macOS timer built with Swift. Start a countdown or set a reminder for a specific time today. When time is up, an always-on-top alert appears in the middle of the screen and can stay in the lower-right corner until you dismiss it.
 
-在 macOS 13 或更高版本上，进入项目目录，用 Xcode Command Line Tools 构建当前 Mac 架构的应用。
+## Build and run
+
+You need **macOS 13 or later** and the **Xcode Command Line Tools**. Run `xcode-select --install` if you need to install the tools. Clone the repository, then build and launch the app.
 
 ```sh
+git clone https://github.com/LingFeng-Lu/bellPerch.git
+cd bellPerch
 ./build.command
 open BellPerch.app
 ```
 
-启动栖铃后，在主窗口设置时间。关闭窗口后计时继续，点击 Dock 中的栖铃图标可以再次打开窗口。首版一次管理一个计时，运行中可从同一入口查看剩余时间或取消。点击主窗口齿轮、Dock 图标右键菜单的「设置…」，或前台应用菜单的「栖铃 → 设置…」（⌘,），均可调整提醒。首次启用系统通知时，macOS 会请求授权。
+The build creates a locally signed app for your Mac's architecture. BellPerch currently uses a Chinese interface.
 
-## 提醒怎么工作
+BellPerch runs one timer at a time. You can close the main window while the timer runs and reopen it from the Dock to check or cancel the timer. Open Settings (设置…) from the gear button, the Dock context menu, or the app menu. The keyboard shortcut is <kbd>⌘</kbd> + <kbd>,</kbd>. macOS asks for permission when BellPerch first requests access to system notifications.
 
-- 选择今天的一个时刻，例如 15:30，或设置一段倒计时，例如 25 分钟。
-- 临近到点时，角落小窗逐秒显示剩余时间，鼠标可以点穿小窗。到点时小窗切换为中央提醒。
-- 到点时，在一块屏幕中央置顶显示提醒。点击整块提醒即可关闭。经过设置的停留时间后，提醒会按设置缩到右下角，或直接收起。角落提醒也可以整块点击关闭。
-- 角落小窗显示原定到期时刻和已经过去的时长，例如「15:30 到点 · 已过去 12 分钟」，直到手动关闭。
-- 如果到期时 Mac 正在睡眠，允许它继续睡眠。回到可见桌面后静默补显提醒，从此时开始计算中央停留时间。经过的时长始终从原定到期时刻算起。
-- 当前计时和未关闭的提醒保存在本机。退出期间暂停提醒投递，下次打开时恢复，已错过的到期提醒静默补显。
+## How reminders work
 
-## 提醒偏好
+- Choose **Countdown** (倒计时) or **Time today** (指定时刻). For example, set a 25-minute countdown or a reminder for 15:30.
+- As the timer approaches its deadline, a small overlay shows the time remaining and updates every second. You can click through the overlay to the app beneath it.
+- When time is up, the alert appears in the center of the screen. Click anywhere on it to dismiss it. After the configured hold time, the alert moves to the lower-right corner or closes automatically, depending on your settings.
+- The corner alert shows the original deadline and how long ago it passed. Click anywhere on the alert to dismiss it.
+- If your Mac is asleep at the deadline, BellPerch shows the alert silently when the desktop becomes visible again. The hold time starts when the alert appears. Elapsed time is measured from the original deadline.
+- BellPerch saves the active timer and any undismissed reminder locally. If you quit the app, it restores the timer or shows the missed reminder silently the next time you open it.
 
-设置保存在本机。中央停留时间可选 2、3、5、8、10 或 15 秒，各项开关彼此独立。
+## Settings
 
-在「设置 → 倒计时快捷选择」中，以分钟为单位添加、编辑或删除主窗口的快捷项，最多 5 个。点击快捷项会填入时长，点击「开始倒计时」后开始计时。
+Settings are saved on your Mac. Under **Countdown shortcuts** (倒计时快捷选择), add, edit, or remove up to five presets in minutes. Clicking a shortcut fills in the duration. Click **Start countdown** (开始倒计时) to begin.
 
-| 设置 | 默认值 |
+| Setting | Default |
 | --- | --- |
-| 提前显示倒计时 | 最后 5 分钟（可选 1、2、3、5 分钟或关闭） |
-| 倒计时位置 | 右下角，可选四个角落 |
-| 到点执行本地脚本 | 关闭 |
-| 发送系统通知 | 开启 |
-| 播放到期提示音 | 关闭 |
-| 提示音 | 轻铃 |
-| 中央停留时间 | 5 秒 |
-| 在右下角保留提醒 | 开启 |
+| Show the countdown overlay | Last 5 minutes. Choose 1, 2, 3, or 5 minutes, or turn it off. |
+| Countdown overlay position | Lower right. Choose any of the four corners. |
+| Run a local script at expiry | Off |
+| Send a system notification | On |
+| Play a reminder sound | Off |
+| Reminder sound | Soft bell |
+| Time the alert stays centered | 5 seconds. Choose 2, 3, 5, 8, 10, or 15 seconds. |
+| Keep the reminder in the lower-right corner | On |
 
-开启「播放到期提示音」后，可选择轻铃、玻璃轻叩、拨弦、电子提示或本机音频，并在设置中试听。自定义音频支持 WAV、AIFF（.aif / .aiff）、MP3、M4A、CAF 和 AAC，以本机解码结果为准。栖铃保存原文件路径，文件移走或无法读取时，到点会改用轻铃。
+With reminder sounds enabled, choose and preview **Soft bell**, **Glass tap**, **Pluck**, **Electronic cue**, or a custom audio file. Custom files can be WAV, AIFF (`.aif` or `.aiff`), MP3, M4A, CAF, or AAC, depending on what macOS can decode. BellPerch saves the original file path and uses Soft bell if the file is moved or cannot be read.
 
-提示音在正常到点时播放。系统通知和睡眠补显保持静音。
+Reminder sounds play when a timer expires while the desktop is available. System notifications and restored alerts are silent.
 
-## 到期脚本
+## Run a script at expiry
 
-在设置里选择本机脚本并开启「到点执行本地脚本」。可执行脚本使用文件自身的解释器声明；普通可读的 `.sh`、`.zsh` 和 `.command` 文件可用系统 zsh 执行。脚本的工作目录是其所在文件夹，上次运行结果显示在设置里。
+In Settings, choose a local file and turn on **Run a local script at expiry** (到点执行本地脚本). Executable scripts use the interpreter in their shebang. Readable `.sh`, `.zsh`, and `.command` files can run with the system `zsh`. The script runs from its own folder, and Settings shows the most recent result.
 
-由应用主线程启动解释器。一次计时首次进入到期提醒时执行一次，休眠期间错过的计时会在恢复桌面时执行。关闭或移动提醒、重新打开已经显示过的提醒均不会重跑脚本。
+BellPerch launches the interpreter from the app's main thread when the expiry alert first appears. If the timer expires during sleep, the script runs when the desktop becomes visible again. Moving, dismissing, or restoring an alert that has already appeared leaves the script run count unchanged.
 
-## 许可证
+## License
 
-源码与原创图标采用 [BSD 3-Clause](LICENSE) 许可证。
-
-内置音效来自 Kenney，采用 CC0 1.0。[音效来源与原始文件对应表](Assets/Sounds/NOTICE.md)
+The source code and original app icon use the [BSD 3-Clause license](LICENSE). The bundled sounds are by Kenney and use CC0 1.0. [Sound credits and source files](Assets/Sounds/NOTICE.md)
