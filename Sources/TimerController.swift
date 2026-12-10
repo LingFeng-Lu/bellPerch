@@ -1,0 +1,117 @@
+import SwiftUI
+
+@MainActor final class TimerController: ObservableObject {
+    @Published private(set) var session: Session? {
+        didSet {
+            if let session {
+                defaults.set(try? JSONEncoder().encode(session), forKey: "session.v1")
+            } else {
+                defaults.removeObject(forKey: "session.v1")
+            }
+        }
+    }
+    @Published var preferences: ReminderPreferences {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(preferences), forKey: "preferences.v1")
+            if preferences.notifications && !oldValue.notifications { onRequestNotifications?() }
+            if let centerTimer, preferences.centerSeconds != oldValue.centerSeconds {
+                let difference = preferences.centerSeconds - oldValue.centerSeconds
+                centerTimer.fireDate = centerTimer.fireDate.addingTimeInterval(TimeInterval(difference))
+            }
+            if preferences.leadMinutes != oldValue.leadMinutes && session?.stage == .counting { reconcile() }
+            if preferences.countdownCorner != oldValue.countdownCorner && presented?.stage == .counting {
+                onPresentation?(presented)
+            }
+            if !preferences.keepInCorner && session?.stage == .corner { dismiss() }
+        }
+    }
+
+    var onPresentation: ((Session?) -> Void)?
+    var onExpiry: ((Session, Expiry) -> Void)?
+    var onRequestNotifications: (() -> Void)?
+
+    private let defaults: UserDefaults
+    private var visibleSince: Date?
+    private var deadlineTimer: Timer?
+    private var centerTimer: Timer?
+    private var presented: Session?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.session = defaults.data(forKey: "session.v1").flatMap { try? JSONDecoder().decode(Session.self, from: $0) }
+        self.preferences = defaults.data(forKey: "preferences.v1").flatMap {
+            try? JSONDecoder().decode(ReminderPreferences.self, from: $0)
+        } ?? ReminderPreferences()
+    }
+
+    @discardableResult func start(deadline: Date, now: Date = Date()) -> Bool {
+        guard session == nil, deadline > now else { return false }
+        session = Session(deadline: deadline)
+        if preferences.notifications { onRequestNotifications?() }
+        reconcile(now: now)
+        return true
+    }
+
+    func dismiss() {
+        session = nil
+        reconcile()
+    }
+
+    func desktopChanged(visibleSince: Date?, now: Date = Date()) {
+        self.visibleSince = visibleSince
+        reconcile(now: now)
+    }
+
+    func reconcile(now: Date = Date()) {
+        deadlineTimer?.invalidate()
+        deadlineTimer = nil
+        guard let visibleSince, var active = session else {
+            present(nil)
+            return
+        }
+        if active.stage == .counting {
+            guard let expiry = Expiry.classify(deadline: active.deadline, now: now, visibleSince: visibleSince) else {
+                let threshold = active.deadline.addingTimeInterval(-TimeInterval(preferences.leadMinutes * 60))
+                let showCountdown = preferences.leadMinutes > 0 && now >= threshold
+                let next = now < threshold ? threshold : active.deadline
+                deadlineTimer = schedule(at: next) { [weak self] in self?.reconcile() }
+                present(showCountdown ? active : nil)
+                return
+            }
+            active.stage = .center
+            session = active
+            present(active)
+            onExpiry?(active, expiry)
+        } else {
+            present(active)
+        }
+    }
+
+    private func present(_ next: Session?) {
+        guard presented != next else { return }
+        centerTimer?.invalidate()
+        centerTimer = nil
+        presented = next
+        onPresentation?(next)
+        if let next, next.stage == .center {
+            centerTimer = schedule(at: Date().addingTimeInterval(TimeInterval(preferences.centerSeconds))) { [weak self] in
+                guard let self, var current = self.session, current == next else { return }
+                if self.preferences.keepInCorner {
+                    current.stage = .corner
+                    self.session = current
+                    self.present(current)
+                } else {
+                    self.dismiss()
+                }
+            }
+        }
+    }
+
+    private func schedule(at date: Date, action: @escaping @MainActor () -> Void) -> Timer {
+        let timer = Timer(fire: date, interval: 0, repeats: false) { _ in
+            MainActor.assumeIsolated { action() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
+    }
+}
