@@ -37,17 +37,24 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary).monospacedDigit()
                 }
             }
-            Section("临近到点") {
-                Picker("显示倒计时", selection: $timer.preferences.leadMinutes) {
-                    ForEach(ReminderPreferences.leadOptions, id: \.self) { value in
-                        Text(value == 0 ? "关闭" : "最后 \(value) 分钟").tag(value)
+            Section("倒计时浮窗") {
+                Picker("显示时机", selection: $timer.preferences.countdownDisplay) {
+                    Text("临近到点时显示").tag(CountdownDisplayMode.nearDeadline)
+                    Text("从开始持续显示").tag(CountdownDisplayMode.fromStart)
+                    Text("关闭").tag(CountdownDisplayMode.off)
+                }
+                if timer.preferences.countdownDisplay == .nearDeadline {
+                    Picker("提前多久显示", selection: $timer.preferences.leadMinutes) {
+                        ForEach(ReminderPreferences.leadOptions, id: \.self) { value in
+                            Text("\(value) 分钟").tag(value)
+                        }
                     }
                 }
                 Picker("倒计时位置", selection: $timer.preferences.countdownCorner) {
                     ForEach(CountdownCorner.allCases, id: \.self) { corner in
                         Text(corner.title).tag(corner)
                     }
-                }.disabled(timer.preferences.leadMinutes == 0)
+                }.disabled(timer.preferences.countdownDisplay == .off)
             }
             Section("到点提醒") {
                 Picker("中央停留时间", selection: $timer.preferences.centerSeconds) {

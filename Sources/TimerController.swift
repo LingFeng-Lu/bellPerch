@@ -18,7 +18,10 @@ import SwiftUI
                 let difference = preferences.centerSeconds - oldValue.centerSeconds
                 centerTimer.fireDate = centerTimer.fireDate.addingTimeInterval(TimeInterval(difference))
             }
-            if preferences.leadMinutes != oldValue.leadMinutes && session?.stage == .counting { reconcile() }
+            if session?.stage == .counting,
+               preferences.countdownDisplay != oldValue.countdownDisplay || preferences.leadMinutes != oldValue.leadMinutes {
+                reconcile()
+            }
             if preferences.countdownCorner != oldValue.countdownCorner && presented?.stage == .counting {
                 onPresentation?(presented)
             }
@@ -71,9 +74,18 @@ import SwiftUI
         }
         if active.stage == .counting {
             guard let expiry = Expiry.classify(deadline: active.deadline, now: now, visibleSince: visibleSince) else {
-                let threshold = active.deadline.addingTimeInterval(-TimeInterval(preferences.leadMinutes * 60))
-                let showCountdown = preferences.leadMinutes > 0 && now >= threshold
-                let next = now < threshold ? threshold : active.deadline
+                var next = active.deadline
+                var showCountdown = false
+                switch preferences.countdownDisplay {
+                case .nearDeadline:
+                    let threshold = active.deadline.addingTimeInterval(-TimeInterval(preferences.leadMinutes * 60))
+                    showCountdown = now >= threshold
+                    if !showCountdown { next = threshold }
+                case .fromStart:
+                    showCountdown = true
+                case .off:
+                    break
+                }
                 deadlineTimer = schedule(at: next) { [weak self] in self?.reconcile() }
                 present(showCountdown ? active : nil)
                 return

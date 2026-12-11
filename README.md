@@ -24,7 +24,7 @@ BellPerch runs one timer at a time. You can close the main window while the time
 ## How reminders work
 
 - Choose **Countdown** (倒计时) or **Time today** (指定时刻). For example, set a 25-minute countdown or a reminder for 15:30.
-- As the timer approaches its deadline, a small overlay shows the time remaining and updates every second. You can click through the overlay to the app beneath it.
+- By default, a small overlay appears for the final minute and shows the time remaining. It updates every second and lets clicks pass through to the app beneath it.
 - When time is up, the alert appears in the center of the screen. Click anywhere on it to dismiss it. After the configured hold time, the alert moves to the lower-right corner or closes automatically, depending on your settings.
 - The corner alert shows the original deadline and how long ago it passed. Click anywhere on the alert to dismiss it.
 - If your Mac is asleep at the deadline, BellPerch shows the alert silently when the desktop becomes visible again. The hold time starts when the alert appears. Elapsed time is measured from the original deadline.
@@ -36,7 +36,7 @@ Settings are saved on your Mac. Under **Countdown shortcuts** (倒计时快捷�
 
 | Setting | Default |
 | --- | --- |
-| Show the countdown overlay | Last 5 minutes. Choose 1, 2, 3, or 5 minutes, or turn it off. |
+| Show the countdown overlay | Final minute by default. Show it from the start, show it for the last 1, 2, 3, or 5 minutes, or turn it off. Changes apply to the current timer. |
 | Countdown overlay position | Lower right. Choose any of the four corners. |
 | Run a local script at expiry | Off |
 | Send a system notification | On |

@@ -1,5 +1,9 @@
 import Foundation
 
+enum CountdownDisplayMode: String, Codable {
+    case nearDeadline, fromStart, off
+}
+
 enum CountdownCorner: String, Codable, CaseIterable {
     case topLeft, topRight, bottomLeft, bottomRight
 
@@ -33,11 +37,12 @@ enum ReminderTone: String, Codable, CaseIterable {
 
 struct ReminderPreferences: Codable, Equatable {
     static let centerDurations = [2, 3, 5, 8, 10, 15]
-    static let leadOptions = [0, 1, 2, 3, 5]
+    static let leadOptions = [1, 2, 3, 5]
     static let shortcutLimit = 5
     static let shortcutMinutesRange = 1...599_999
     var shortcutMinutes = [5, 15, 25, 45]
-    var leadMinutes = 5
+    var countdownDisplay = CountdownDisplayMode.nearDeadline
+    var leadMinutes = 1
     var countdownCorner = CountdownCorner.bottomRight
     var scriptEnabled = false
     var scriptPath = ""
@@ -55,8 +60,15 @@ struct ReminderPreferences: Codable, Equatable {
         if let shortcuts = try values.decodeIfPresent([Int].self, forKey: .shortcutMinutes) {
             shortcutMinutes = Array(shortcuts.lazy.filter(Self.shortcutMinutesRange.contains).prefix(Self.shortcutLimit))
         }
-        if let minutes = try values.decodeIfPresent(Int.self, forKey: .leadMinutes), Self.leadOptions.contains(minutes) {
+        let minutes = try values.decodeIfPresent(Int.self, forKey: .leadMinutes)
+        if let minutes, Self.leadOptions.contains(minutes) {
             leadMinutes = minutes
+        }
+        if let mode = try values.decodeIfPresent(String.self, forKey: .countdownDisplay) {
+            countdownDisplay = CountdownDisplayMode(rawValue: mode) ?? countdownDisplay
+        } else if minutes == 0 {
+            // Earlier versions stored the off setting as a zero-minute lead.
+            countdownDisplay = .off
         }
         countdownCorner = try values.decodeIfPresent(CountdownCorner.self, forKey: .countdownCorner) ?? countdownCorner
         scriptEnabled = try values.decodeIfPresent(Bool.self, forKey: .scriptEnabled) ?? scriptEnabled
