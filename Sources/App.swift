@@ -63,9 +63,41 @@ import SwiftUI
 
     @objc private func showWindow() {
         guard let window else { return }
-        if window.isMiniaturized { window.deminiaturize(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        bringForward(window)
+    }
+
+    private func bringForward(_ window: NSWindow) {
+        // Let menu tracking finish before requesting keyboard focus.
+        RunLoop.main.perform(inModes: [.default]) {
+            MainActor.assumeIsolated {
+                window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+                if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+                if window.isMiniaturized { window.deminiaturize(nil) }
+                self.activateForWindow()
+                window.makeKeyAndOrderFront(nil)
+                window.orderFrontRegardless()
+            }
+        }
+    }
+
+    private func activateForWindow() {
+        guard !NSApp.isActive else { return }
+        guard #available(macOS 14, *) else {
+            NSApp.activate(ignoringOtherApps: true)
+            return
+        }
+        guard !NSRunningApplication.current.activate(options: []) else { return }
+
+        // Request activation without a reopen event, which would select the main window over Settings.
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.addsToRecentItems = false
+        configuration.allowsRunningApplicationSubstitution = false
+        configuration.appleEvent = NSAppleEventDescriptor(
+            eventClass: AEEventClass(kAEMiscStandards), eventID: AEEventID(kAEActivate),
+            targetDescriptor: nil, returnID: AEReturnID(kAutoGenerateReturnID),
+            transactionID: AETransactionID(kAnyTransactionID)
+        )
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
     }
 
     func applicationWillTerminate(_ notification: Notification) { script.stopOnQuit() }
@@ -110,9 +142,7 @@ import SwiftUI
             settings.center()
             settingsWindow = settings
         }
-        if settingsWindow?.isMiniaturized == true { settingsWindow?.deminiaturize(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        if let settingsWindow { bringForward(settingsWindow) }
     }
 
     private func refreshDesktop() {
