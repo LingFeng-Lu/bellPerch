@@ -26,7 +26,7 @@ import SwiftUI
         }
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
         window.styleMask = [.titled, .closable, .miniaturizable]
-        window.title = "栖铃"
+        window.title = Brand.name
         window.isReleasedWhenClosed = false
         window.center()
         self.window = window
@@ -115,7 +115,7 @@ import SwiftUI
             menu.addItem(withTitle: "将于 \(TimeLabel.clock(session.deadline)) 到点", action: nil, keyEquivalent: "")
             menu.addItem(.separator())
         }
-        menu.addItem(withTitle: "打开栖铃", action: #selector(showWindow), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "打开 \(Brand.name)", action: #selector(showWindow), keyEquivalent: "").target = self
         if session?.stage == .counting {
             menu.addItem(withTitle: "取消计时", action: #selector(cancelTimer), keyEquivalent: "").target = self
         }
@@ -136,7 +136,7 @@ import SwiftUI
         if settingsWindow == nil {
             let view = SettingsView(timer: timer, notifications: notifications, script: script, audio: audio)
             let settings = NSWindow(contentViewController: NSHostingController(rootView: view))
-            settings.title = "栖铃设置"
+            settings.title = "\(Brand.name) 设置"
             settings.styleMask = [.titled, .closable, .miniaturizable]
             settings.isReleasedWhenClosed = false
             settings.center()
@@ -157,12 +157,12 @@ import SwiftUI
 
     private func configureMenu() {
         let menu = NSMenu()
-        let appItem = NSMenuItem()
+        let appItem = NSMenuItem(title: Brand.name, action: nil, keyEquivalent: "")
         menu.addItem(appItem)
-        let appMenu = NSMenu()
+        let appMenu = NSMenu(title: Brand.name)
         addSettings(to: appMenu, shortcut: ",")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "退出栖铃", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "退出 \(Brand.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         let editItem = NSMenuItem()
         menu.addItem(editItem)

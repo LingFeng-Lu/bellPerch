@@ -21,7 +21,7 @@ import AppKit
         if item == nil {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             item.menu = menu
-            item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "栖铃")
+            item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: Brand.name)
             item.button?.imagePosition = .imageLeading
             item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
             self.item = item

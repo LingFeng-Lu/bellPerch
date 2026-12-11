@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum Brand {
+    static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+        ?? ProcessInfo.processInfo.processName
     static let red = Color(red: 0.69, green: 0.25, blue: 0.18)
     static let icon = NSApp.applicationIconImage ?? NSImage()
 }
@@ -22,7 +24,7 @@ struct TimerPanel: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 9) {
                 Image(nsImage: Brand.icon).resizable().frame(width: 34, height: 34)
-                Text("栖铃").font(.system(size: 20, weight: .semibold))
+                Text(Brand.name).font(.system(size: 20, weight: .semibold))
                 Spacer()
                 Button(action: showSettings) {
                     Image(systemName: "gearshape")

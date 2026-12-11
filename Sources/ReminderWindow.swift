@@ -15,7 +15,7 @@ private final class ReminderContent: NSHostingView<ReminderView> {
         self.close = close
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                         backing: .buffered, defer: false)
-        panel.title = "栖铃提醒"
+        panel.title = "\(Brand.name) 提醒"
         panel.isFloatingPanel = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .canJoinAllApplications, .fullScreenAuxiliary, .ignoresCycle]

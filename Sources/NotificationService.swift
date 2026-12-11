@@ -32,7 +32,7 @@ import UserNotifications
         Task {
             guard await permission?.value == true else { return }
             let content = UNMutableNotificationContent()
-            content.title = "栖铃 · 时间到了"
+            content.title = "\(Brand.name) · 时间到了"
             content.body = "原定 \(TimeLabel.clock(session.deadline)) 到点"
             // Sound belongs to the live desktop event. Delayed system delivery stays quiet.
             do {
