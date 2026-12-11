@@ -36,6 +36,7 @@ Settings are saved on your Mac. Under **Countdown shortcuts** (倒计时快捷�
 
 | Setting | Default |
 | --- | --- |
+| Menu bar icon and countdown | Off. When enabled, the icon stays in the menu bar and shows the remaining time while a timer runs, independently of the overlay. Click it to open BellPerch, cancel a timer, or open Settings. |
 | Show the countdown overlay | Final minute by default. Show it from the start, show it for the last 1, 2, 3, or 5 minutes, or turn it off. Changes apply to the current timer. |
 | Countdown overlay position | Lower right. Choose any of the four corners. |
 | Run a local script at expiry | Off |

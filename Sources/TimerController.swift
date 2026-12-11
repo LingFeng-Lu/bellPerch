@@ -13,6 +13,7 @@ import SwiftUI
     @Published var preferences: ReminderPreferences {
         didSet {
             defaults.set(try? JSONEncoder().encode(preferences), forKey: "preferences.v1")
+            if preferences.showInMenuBar != oldValue.showInMenuBar { updateMenuBar() }
             if preferences.notifications && !oldValue.notifications { onRequestNotifications?() }
             if let centerTimer, preferences.centerSeconds != oldValue.centerSeconds {
                 let difference = preferences.centerSeconds - oldValue.centerSeconds
@@ -30,6 +31,7 @@ import SwiftUI
     }
 
     var onPresentation: ((Session?) -> Void)?
+    var onMenuBarChange: ((_ enabled: Bool, _ deadline: Date?) -> Void)?
     var onExpiry: ((Session, Expiry) -> Void)?
     var onRequestNotifications: (() -> Void)?
 
@@ -66,6 +68,7 @@ import SwiftUI
     }
 
     func reconcile(now: Date = Date()) {
+        defer { updateMenuBar() }
         deadlineTimer?.invalidate()
         deadlineTimer = nil
         guard let visibleSince, var active = session else {
@@ -97,6 +100,11 @@ import SwiftUI
         } else {
             present(active)
         }
+    }
+
+    private func updateMenuBar() {
+        let counting = visibleSince != nil && session?.stage == .counting
+        onMenuBarChange?(preferences.showInMenuBar, counting ? session?.deadline : nil)
     }
 
     private func present(_ next: Session?) {

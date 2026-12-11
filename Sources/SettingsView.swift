@@ -37,6 +37,9 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary).monospacedDigit()
                 }
             }
+            Section("菜单栏") {
+                Toggle("常驻图标并显示倒计时", isOn: $timer.preferences.showInMenuBar)
+            }
             Section("倒计时浮窗") {
                 Picker("显示时机", selection: $timer.preferences.countdownDisplay) {
                     Text("临近到点时显示").tag(CountdownDisplayMode.nearDeadline)

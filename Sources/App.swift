@@ -1,8 +1,9 @@
 import SwiftUI
 
-@main @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
+@main @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let timer = TimerController()
     private let desktop = DesktopAvailability()
+    private lazy var menuBar = CountdownStatusItem(menuDelegate: self)
     private lazy var notifications = NotificationService()
     private let audio = ReminderAudio()
     private lazy var reminder = ReminderWindow { [weak self] in self?.timer.dismiss() }
@@ -29,6 +30,9 @@ import SwiftUI
         window.isReleasedWhenClosed = false
         window.center()
         self.window = window
+        timer.onMenuBarChange = { [weak self] enabled, deadline in
+            self?.menuBar.update(enabled: enabled, deadline: deadline)
+        }
         timer.onRequestNotifications = { [weak self] in self?.notifications.prepare() }
         timer.onExpiry = { [weak self] session, kind in
             guard let self else { return }
@@ -57,7 +61,7 @@ import SwiftUI
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    private func showWindow() {
+    @objc private func showWindow() {
         guard let window else { return }
         if window.isMiniaturized { window.deminiaturize(nil) }
         NSApp.activate(ignoringOtherApps: true)
@@ -70,6 +74,26 @@ import SwiftUI
         let menu = NSMenu()
         addSettings(to: menu, shortcut: "")
         return menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let session = timer.session
+        if let session, session.stage == .counting {
+            menu.addItem(withTitle: "将于 \(TimeLabel.clock(session.deadline)) 到点", action: nil, keyEquivalent: "")
+            menu.addItem(.separator())
+        }
+        menu.addItem(withTitle: "打开栖铃", action: #selector(showWindow), keyEquivalent: "").target = self
+        if session?.stage == .counting {
+            menu.addItem(withTitle: "取消计时", action: #selector(cancelTimer), keyEquivalent: "").target = self
+        }
+        menu.addItem(.separator())
+        addSettings(to: menu, shortcut: "")
+    }
+
+    @objc private func cancelTimer() {
+        guard let session = timer.session, session.stage == .counting, session.deadline > Date() else { return }
+        timer.dismiss()
     }
 
     private func addSettings(to menu: NSMenu, shortcut: String) {

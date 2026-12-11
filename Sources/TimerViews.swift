@@ -38,7 +38,7 @@ struct TimerPanel: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(session.stage == .counting ? "距离到点" : "计时已结束").foregroundStyle(.secondary)
                         if session.stage == .counting {
-                            TimelineView(.periodic(from: .now, by: 1)) { tick in
+                            TimelineView(.periodic(from: TimeLabel.tickStart(until: session.deadline), by: 1)) { tick in
                                 Text(TimeLabel.remaining(until: session.deadline, now: tick.date))
                                     .font(.system(size: 34, weight: .medium, design: .rounded)).monospacedDigit()
                             }
@@ -159,7 +159,7 @@ struct ReminderView: View {
         if session.stage == .counting {
             HStack(spacing: 10) {
                 Image(systemName: "timer").foregroundStyle(Brand.red)
-                TimelineView(.periodic(from: .now, by: 1)) { tick in
+                TimelineView(.periodic(from: TimeLabel.tickStart(until: session.deadline), by: 1)) { tick in
                     Text(TimeLabel.remaining(until: session.deadline, now: tick.date))
                         .font(.system(size: 21, weight: .semibold, design: .rounded)).monospacedDigit()
                 }

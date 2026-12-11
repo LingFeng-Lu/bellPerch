@@ -41,6 +41,7 @@ struct ReminderPreferences: Codable, Equatable {
     static let shortcutLimit = 5
     static let shortcutMinutesRange = 1...599_999
     var shortcutMinutes = [5, 15, 25, 45]
+    var showInMenuBar = false
     var countdownDisplay = CountdownDisplayMode.nearDeadline
     var leadMinutes = 1
     var countdownCorner = CountdownCorner.bottomRight
@@ -60,6 +61,7 @@ struct ReminderPreferences: Codable, Equatable {
         if let shortcuts = try values.decodeIfPresent([Int].self, forKey: .shortcutMinutes) {
             shortcutMinutes = Array(shortcuts.lazy.filter(Self.shortcutMinutesRange.contains).prefix(Self.shortcutLimit))
         }
+        showInMenuBar = try values.decodeIfPresent(Bool.self, forKey: .showInMenuBar) ?? showInMenuBar
         let minutes = try values.decodeIfPresent(Int.self, forKey: .leadMinutes)
         if let minutes, Self.leadOptions.contains(minutes) {
             leadMinutes = minutes
@@ -147,8 +149,17 @@ enum TimeLabel {
         return "已过去 \(minutes / 60) 小时 \(minutes % 60) 分钟"
     }
 
-    static func remaining(until date: Date, now: Date) -> String {
+    // Anchor all countdown displays to the same second, even when opened mid-countdown.
+    static func tickStart(until date: Date, now: Date = Date()) -> Date {
+        date.addingTimeInterval(-ceil(date.timeIntervalSince(now)))
+    }
+
+    static func remaining(until date: Date, now: Date, compact: Bool = false) -> String {
         let secs = max(0, Int(ceil(date.timeIntervalSince(now))))
+        if compact {
+            let minutesAndSeconds = String(format: "%02d:%02d", secs / 60 % 60, secs % 60)
+            return secs < 3600 ? minutesAndSeconds : "\(secs / 3600):\(minutesAndSeconds)"
+        }
         return String(format: "%02d:%02d:%02d", secs / 3600, secs / 60 % 60, secs % 60)
     }
 }
