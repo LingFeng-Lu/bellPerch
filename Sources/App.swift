@@ -197,6 +197,11 @@ import SwiftUI
             edit.addItem(withTitle: name, action: action, keyEquivalent: key)
         }
         editItem.submenu = edit
+        let windowItem = NSMenuItem()
+        menu.addItem(windowItem)
+        let windows = NSMenu(title: "窗口")
+        windows.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowItem.submenu = windows
         NSApp.mainMenu = menu
     }
 }
