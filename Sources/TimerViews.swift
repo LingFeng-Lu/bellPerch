@@ -1,5 +1,8 @@
 import SwiftUI
 
+// Use the property wrapper even on Command Line Tools without the SwiftUI macro plug-in.
+typealias ViewState<Value> = SwiftUI.State<Value>
+
 enum Brand {
     static let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         ?? ProcessInfo.processInfo.processName
@@ -13,12 +16,12 @@ struct TimerPanel: View {
     let close: () -> Void
 
     private enum Mode { case duration, clock }
-    @State private var mode = Mode.duration
-    @State private var hours = "0"
-    @State private var minutes = "25"
-    @State private var seconds = "0"
-    @State private var selectedTime = Date().addingTimeInterval(300)
-    @State private var inputMessage: String?
+    @ViewState private var mode = Mode.duration
+    @ViewState private var hours = "0"
+    @ViewState private var minutes = "25"
+    @ViewState private var seconds = "0"
+    @ViewState private var selectedTime = Date().addingTimeInterval(300)
+    @ViewState private var inputMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {

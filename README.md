@@ -21,6 +21,23 @@ The build creates a locally signed app for your Mac's architecture. BellPerch cu
 
 BellPerch runs one timer at a time. You can close the main window while the timer runs and reopen it from the Dock to check or cancel the timer. Open Settings (设置…) from the gear button, the Dock context menu, or the app menu. The keyboard shortcut is <kbd>⌘</kbd> + <kbd>,</kbd>. macOS asks for permission when BellPerch first requests access to system notifications.
 
+## Timers from the command line
+
+In **Settings → Command-line tools** (设置 → 命令行工具), click **Install** (安装) to link `bellPerch` into `~/.local/bin`. If needed, run `export PATH="$HOME/.local/bin:$PATH"` in your shell. Scripts can also call `"$HOME/.local/bin/bellPerch"` directly. The same settings section lets you remove the link or repair it after moving the app.
+
+```sh
+bellPerch --start 00:25:00
+bellPerch --start --f 1h30m
+bellPerch --start --f "2030-06-01 15:30:00"
+bellPerch --stop
+```
+
+- Use `HH:MM:SS` for a duration, or combine units as in `25m`, `90s`, or `1h30m15s`. Durations range from one second to 9999 hours, 59 minutes, and 59 seconds.
+- A date and time use the Mac’s local time zone and can fall on a future day. Seconds are optional. The deadline must be at least 30 seconds away when the app processes the request.
+- An active timer or undismissed alert blocks a new timer. With `--f`, BellPerch validates the new time before replacing the existing timer or alert. `--stop` cancels a timer or dismisses an alert and also succeeds when idle.
+
+The CLI sends one request over a local Unix domain socket for the current user, launching BellPerch in the background if needed. It exits as soon as the app replies. The desktop app handles the countdown and expiry actions. Success goes to stdout and errors to stderr. Exit codes are `0` for success, `1` for an unconfirmed result, `2` for invalid arguments or time, and `3` for an existing timer or alert.
+
 ## How reminders work
 
 - Choose **Countdown** (倒计时) or **Time today** (指定时刻). For example, set a 25-minute countdown or a reminder for 15:30.

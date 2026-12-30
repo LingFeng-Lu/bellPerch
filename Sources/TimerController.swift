@@ -62,6 +62,32 @@ import SwiftUI
         reconcile()
     }
 
+    func handleCommand(_ arguments: [String], now: Date = Date()) -> CommandReply {
+        do {
+            switch try TimerCommand.parse(arguments, now: now) {
+            case .stop:
+                guard session != nil else { return CommandReply(code: 0, message: "当前没有计时。") }
+                dismiss()
+                return CommandReply(code: 0, message: "已停止计时。")
+            case let .start(deadline, force):
+                // Validate before replacing. Both operations run in one turn of the main actor.
+                if force && session != nil { dismiss() }
+                guard start(deadline: deadline, now: now) else {
+                    let reason: String
+                    if let session, session.stage == .counting, session.deadline > now {
+                        reason = "已有计时，剩余 \(TimeLabel.remaining(until: session.deadline, now: now))。"
+                    } else {
+                        reason = "已有待关闭的提醒。"
+                    }
+                    return CommandReply(code: 3, message: reason + "如需替换，请使用 --start --f。")
+                }
+                return CommandReply(code: 0, message: "已开始计时，将于 \(deadline.formatted(date: .numeric, time: .standard)) 到点。")
+            }
+        } catch {
+            return CommandReply(code: 2, message: error.localizedDescription)
+        }
+    }
+
     func desktopChanged(visibleSince: Date?, now: Date = Date()) {
         self.visibleSince = visibleSince
         reconcile(now: now)

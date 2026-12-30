@@ -6,7 +6,7 @@ struct SettingsView: View {
     @ObservedObject var notifications: NotificationService
     @ObservedObject var script: ExpiryScript
     let audio: ReminderAudio
-    @State private var shortcutEdit: ShortcutEdit?
+    @ViewState private var shortcutEdit: ShortcutEdit?
 
     private struct ShortcutEdit: Identifiable {
         let id: Int
@@ -85,6 +85,7 @@ struct SettingsView: View {
                 }
                 if let status = script.status { Text(status).font(.caption).foregroundStyle(.secondary) }
             }
+            CommandLineSettings()
         }
         .formStyle(.grouped)
         .frame(width: 420, height: 470)
@@ -115,7 +116,7 @@ struct SettingsView: View {
 private struct ReminderSoundSettings: View {
     @Binding var preferences: ReminderPreferences
     @ObservedObject var audio: ReminderAudio
-    @State private var fileError: String?
+    @ViewState private var fileError: String?
 
     var body: some View {
         Toggle("播放到期提示音", isOn: $preferences.sound)
@@ -171,7 +172,7 @@ private struct ReminderSoundSettings: View {
 private struct ShortcutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
-    @State private var input: String
+    @ViewState private var input: String
     let title: String
     let save: (Int) -> Void
 

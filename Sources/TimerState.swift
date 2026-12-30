@@ -103,6 +103,8 @@ struct Session: Codable, Equatable {
 }
 
 enum TimerInput {
+    static let maximumHours = 9999
+
     static func duration(hours: String, minutes: String, seconds: String) -> TimeInterval? {
         func number(_ text: String, limit: Int) -> Int? {
             if text.isEmpty { return 0 }
@@ -110,7 +112,7 @@ enum TimerInput {
                   let value = Int(text), value <= limit else { return nil }
             return value
         }
-        guard let h = number(hours, limit: 9999), let m = number(minutes, limit: 59),
+        guard let h = number(hours, limit: maximumHours), let m = number(minutes, limit: 59),
               let s = number(seconds, limit: 59) else { return nil }
         let total = h * 3600 + m * 60 + s
         return total > 0 ? TimeInterval(total) : nil

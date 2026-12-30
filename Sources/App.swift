@@ -8,8 +8,20 @@ import SwiftUI
     private let audio = ReminderAudio()
     private lazy var reminder = ReminderWindow { [weak self] in self?.timer.dismiss() }
     private let script = ExpiryScript()
+    private var commandServer: CommandServer?
+    private var awaitingFirstCommand = false
     private var settingsWindow: NSWindow?
-    private var window: NSWindow?
+    private lazy var window: NSWindow = {
+        let content = TimerPanel(timer: timer, showSettings: showSettings) { [weak self] in
+            self?.window.orderOut(nil)
+        }
+        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
+        window.styleMask = [.titled, .closable, .miniaturizable]
+        window.title = Brand.name
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }()
 
     static func main() {
         let app = NSApplication.shared
@@ -21,15 +33,6 @@ import SwiftUI
     func applicationDidFinishLaunching(_ notification: Notification) {
         configureMenu()
         NSApp.setActivationPolicy(.regular)
-        let content = TimerPanel(timer: timer, showSettings: showSettings) { [weak self] in
-            self?.window?.orderOut(nil)
-        }
-        let window = NSWindow(contentViewController: NSHostingController(rootView: content))
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.title = Brand.name
-        window.isReleasedWhenClosed = false
-        window.center()
-        self.window = window
         timer.onMenuBarChange = { [weak self] enabled, deadline in
             self?.menuBar.update(enabled: enabled, deadline: deadline)
         }
@@ -50,8 +53,27 @@ import SwiftUI
         NotificationCenter.default.addObserver(self, selector: #selector(clockChanged), name: .NSSystemClockDidChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(displayChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        refreshDesktop()
-        if desktop.isVisible { showWindow() }
+        let launchedByCLI = CommandLine.arguments.contains(CommandSocket.launchArgument)
+        do {
+            commandServer = try CommandServer { [weak self] arguments in
+                guard let self else { return CommandReply(code: 1, message: "BellPerch 正在退出。") }
+                let reply = self.timer.handleCommand(arguments)
+                if self.awaitingFirstCommand { self.refreshDesktop() }
+                return reply
+            }
+        } catch {
+            NSLog("BellPerch CLI unavailable: %@", error.localizedDescription)
+        }
+        if launchedByCLI && commandServer != nil {
+            // Allow --stop or --f to clear a saved timer before restoring an overdue reminder.
+            awaitingFirstCommand = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                if self?.awaitingFirstCommand == true { self?.refreshDesktop() }
+            }
+        } else {
+            refreshDesktop()
+            if desktop.isVisible && !launchedByCLI { showWindow() }
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -62,7 +84,6 @@ import SwiftUI
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     @objc private func showWindow() {
-        guard let window else { return }
         bringForward(window)
     }
 
@@ -100,7 +121,10 @@ import SwiftUI
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
     }
 
-    func applicationWillTerminate(_ notification: Notification) { script.stopOnQuit() }
+    func applicationWillTerminate(_ notification: Notification) {
+        commandServer?.stop()
+        script.stopOnQuit()
+    }
 
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
@@ -146,6 +170,7 @@ import SwiftUI
     }
 
     private func refreshDesktop() {
+        awaitingFirstCommand = false
         if !desktop.isVisible {
             audio.stop()
         }
